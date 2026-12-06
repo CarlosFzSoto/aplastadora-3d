@@ -244,9 +244,11 @@
     });
 
     let lastLataState = false;
+    let esp32Online = false;
 
     client.on("message", (topic, message) => {
       if (topic !== TOPIC_TEL) return;
+      esp32Online = true;
       try {
         const data = JSON.parse(message.toString());
         document.getElementById("val-dist").textContent =
@@ -281,6 +283,13 @@
     }
 
     function enviarComando(cmd) {
+      if (cmd === "reset_conteo") {
+        demoCount = 0;
+        while (crushedCansGroup.children.length > 0) {
+          crushedCansGroup.remove(crushedCansGroup.children[0]);
+        }
+        if (!esp32Online) document.getElementById("val-conteo").textContent = "0";
+      }
       if (client.connected) client.publish(TOPIC_CMD, cmd);
     }
 
@@ -315,10 +324,10 @@
     const bluePneumatic = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 });
     const brassMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.7, roughness: 0.3 });
 
-    // Mesa de trabajo (melamina blanca)
+    // Mesa de trabajo (vidrio transparente para ver el recipiente inferior)
     const table = new THREE.Mesh(
       new THREE.BoxGeometry(11.5, 0.3, 7.5),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 })
+      new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.32, roughness: 0.2, metalness: 0.1 })
     );
     table.position.set(0, -0.15, 0);
     table.receiveShadow = true;
@@ -584,7 +593,7 @@
           can.visible = false;
           addCrushedCanToBin();
           demoCount++;
-          if (!client.connected) {
+          if (!esp32Online) {
             document.getElementById("val-conteo").textContent = demoCount;
           }
           animPhase = "RETRACTING";
