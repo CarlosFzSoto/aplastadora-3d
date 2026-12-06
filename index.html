@@ -324,14 +324,24 @@
     const bluePneumatic = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 });
     const brassMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.7, roughness: 0.3 });
 
-    // Mesa de trabajo (vidrio transparente para ver el recipiente inferior)
-    const table = new THREE.Mesh(
-      new THREE.BoxGeometry(11.5, 0.3, 7.5),
-      new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.32, roughness: 0.2, metalness: 0.1 })
-    );
-    table.position.set(0, -0.15, 0);
-    table.receiveShadow = true;
-    scene.add(table);
+    // Mesa de trabajo de vidrio transparente con abertura real alrededor del hueco de caída
+    const tableMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.25, roughness: 0.15, metalness: 0.1 });
+    const tableParts = [
+      // Izquierda del hueco
+      { w: 6.35, d: 7.5, x: -2.575, z: 0 },
+      // Derecha del hueco
+      { w: 4.05, d: 7.5, x: 3.725, z: 0 },
+      // Atrás del hueco
+      { w: 1.1, d: 3.25, x: 1.15, z: -2.125 },
+      // Adelante del hueco
+      { w: 1.1, d: 3.05, x: 1.15, z: 2.225 }
+    ];
+    tableParts.forEach(p => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.3, p.d), tableMat);
+      m.position.set(p.x, -0.15, p.z);
+      m.receiveShadow = true;
+      scene.add(m);
+    });
 
     // Cámara cilíndrica inferior ABIERTA por arriba/frente (para ver la lata y el pistón)
     const chamber = new THREE.Mesh(
@@ -486,33 +496,34 @@
     scene.add(laserBeam);
 
     // ============================================================
-    // HUECO DE SALIDA Y RECIPIENTE DE LATAS CHANCADAS (Foto 4)
+    // RAMPITA INFERIOR Y RECIPIENTE ACUMULADOR GRANDE
     // ============================================================
-    const dropHole = new THREE.Mesh(
-      new THREE.BoxGeometry(0.9, 0.34, 1.0),
-      new THREE.MeshBasicMaterial({ color: 0x090d14 })
+    const chute = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 0.08, 1.1),
+      whiteMetal
     );
-    dropHole.position.set(1.15, -0.15, 0.1);
-    scene.add(dropHole);
+    chute.rotation.z = -0.45;
+    chute.position.set(1.85, -0.85, 0.1);
+    scene.add(chute);
 
     const binGroup = new THREE.Group();
-    const binMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
-    const binBottom = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 1.8), binMat);
-    binBottom.position.y = -1.6;
+    const binMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, side: THREE.DoubleSide });
+    const binBottom = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 2.4), binMat);
+    binBottom.position.y = -2.2;
     binGroup.add(binBottom);
-    const binFront = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.06), binMat);
-    binFront.position.set(0, -1.0, 0.9);
+    const binFront = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 0.06), binMat);
+    binFront.position.set(0, -1.55, 1.2);
     binGroup.add(binFront);
-    const binBack = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.06), binMat);
-    binBack.position.set(0, -1.0, -0.9);
+    const binBack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 0.06), binMat);
+    binBack.position.set(0, -1.55, -1.2);
     binGroup.add(binBack);
-    const binLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.2, 1.8), binMat);
-    binLeft.position.set(-0.9, -1.0, 0);
+    const binLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.3, 2.4), binMat);
+    binLeft.position.set(-1.3, -1.55, 0);
     binGroup.add(binLeft);
-    const binRight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.2, 1.8), binMat);
-    binRight.position.set(0.9, -1.0, 0);
+    const binRight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.3, 2.4), binMat);
+    binRight.position.set(1.3, -1.55, 0);
     binGroup.add(binRight);
-    binGroup.position.set(1.15, 0, 0.1);
+    binGroup.position.set(3.2, 0, 0.1);
     scene.add(binGroup);
 
     const crushedCansGroup = new THREE.Group();
@@ -525,9 +536,10 @@
       c.rotation.z = Math.PI / 2;
       c.scale.set(1, 0.28, 1);
       const col = idx % 2;
-      const layer = Math.floor(idx / 2);
-      c.position.set(0.85 + col * 0.55, -1.42 + layer * 0.26, 0.1 + ((idx % 3) - 1) * 0.15);
-      c.rotation.y = (idx * 0.4) % Math.PI;
+      const row = Math.floor(idx / 2) % 2;
+      const layer = Math.floor(idx / 4);
+      c.position.set(2.55 + col * 1.1, -2.02 + layer * 0.26, -0.4 + row * 0.9);
+      c.rotation.y = (idx * 0.35) % Math.PI;
       crushedCansGroup.add(c);
     }
 
@@ -587,8 +599,9 @@
           animT = 0;
         }
       } else if (animPhase === "DROPPING") {
-        animT += 0.07;
-        can.position.y = 0.95 - animT * 2.35;
+        animT += 0.06;
+        can.position.y = 0.95 - animT * 2.8;
+        can.position.x = 1.15 + animT * 1.6;
         if (animT >= 1) {
           can.visible = false;
           addCrushedCanToBin();
