@@ -37,7 +37,6 @@
       background: var(--panel);
       border-bottom: 1px solid var(--border);
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
     .brand h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.5px; }
     .brand span { font-size: 0.78rem; color: var(--muted); }
     .badge {
@@ -161,7 +160,7 @@
     <div class="brand">
       <div>
         <h1>APLASTADORA NEUMÁTICA 3D — CETPRO LIBERTADORES</h1>
-        <span>ESP32 + Sensor Láser VL53L0X + Relé/SSR + PLC LOGO!</span>
+        <span>ESP32 + Sensor Láser VL53L0X + Válvula 5/2 AST + Cilindro FESTO + Compresora</span>
       </div>
     </div>
     <div id="mqtt-badge" class="badge">
@@ -188,7 +187,7 @@
       <div class="card">
         <div class="card-title">Actuadores y Producción</div>
         <div class="metric-row">
-          <span>Relé / Electroválvula:</span>
+          <span>Relé / Electroválvula 5/2:</span>
           <span id="val-rele" class="status-pill">APAGADO</span>
         </div>
         <div class="metric-row" style="margin-top:8px;">
@@ -267,7 +266,6 @@
         elSensor.textContent = data.sensorOk ? "VL53L0X OK" : "RESET XSHUT";
         elSensor.className = "status-pill " + (data.sensorOk ? "active" : "alert");
 
-        // Disparar animación 3D cuando el ESP32 detecta una lata nueva
         if (data.lata && !lastLataState) {
           triggerCanAnimation();
         }
@@ -287,12 +285,12 @@
     }
 
     // ============================================================
-    // 2. ESCENA 3D CON THREE.JS (RAMPA + CAMARA + CILINDRO + LATA)
+    // 2. ESCENA 3D CON THREE.JS (RAMPA RANURADA + FESTO + VALVULA 5/2 + COMPRESORA + VL53L0X)
     // ============================================================
     const container = document.getElementById("canvas-container");
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
-    camera.position.set(6.5, 5.2, 7.5);
+    camera.position.set(7.5, 6.2, 8.8);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(container.clientWidth, container.clientHeight);
@@ -301,92 +299,181 @@
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.target.set(0, 1.2, 0);
+    controls.target.set(0, 1.0, 0);
 
     // Luces
-    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
     const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-    dirLight.position.set(6, 10, 5);
+    dirLight.position.set(7, 12, 6);
     dirLight.castShadow = true;
     scene.add(dirLight);
 
+    // Materiales
+    const whiteMetal = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.25, roughness: 0.4 });
+    const aluMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 });
+    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.4 });
+    const bluePneumatic = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.7, roughness: 0.3 });
+
     // Mesa de trabajo (melamina blanca)
     const table = new THREE.Mesh(
-      new THREE.BoxGeometry(10, 0.3, 6),
-      new THREE.MeshStandardMaterial({ color: 0xd8dee9, roughness: 0.6 })
+      new THREE.BoxGeometry(11.5, 0.3, 7.5),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 })
     );
-    table.position.y = -0.15;
+    table.position.set(0, -0.15, 0);
     table.receiveShadow = true;
     scene.add(table);
 
-    // Cámara cilíndrica inferior (donde cae la lata)
-    const whiteMetal = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.3, roughness: 0.4 });
+    // Cámara cilíndrica inferior ABIERTA por arriba/frente (para ver la lata y el pistón)
     const chamber = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.95, 0.95, 2.4, 32, 1, true, 0, Math.PI * 1.45),
-      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, side: THREE.DoubleSide, metalness: 0.3, roughness: 0.4 })
+      new THREE.CylinderGeometry(0.95, 0.95, 2.5, 32, 1, true, Math.PI * 0.65, Math.PI * 1.15),
+      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, side: THREE.DoubleSide, metalness: 0.25, roughness: 0.4 })
     );
     chamber.rotation.z = Math.PI / 2;
-    chamber.rotation.x = Math.PI * 0.25;
-    chamber.position.set(0.3, 0.95, 0);
+    chamber.position.set(0.5, 0.95, 0);
     scene.add(chamber);
 
     // Tapa derecha de la cámara
     const endCap = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.08, 32), whiteMetal);
     endCap.rotation.z = Math.PI / 2;
-    endCap.position.set(1.5, 0.95, 0);
+    endCap.position.set(1.75, 0.95, 0);
     scene.add(endCap);
 
-    // Rampa inclinada con ranuras
+    // Rampa inclinada CON 6 RANURAS (como en las fotos reales)
     const rampGroup = new THREE.Group();
-    const rampBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 4.5), whiteMetal);
-    rampGroup.add(rampBase);
-    const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 4.5), whiteMetal);
+    const numSlats = 7;
+    for (let i = 0; i < numSlats; i++) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.07, 0.32), whiteMetal);
+      slat.position.set(0, 0, -1.9 + i * 0.63);
+      rampGroup.add(slat);
+    }
+    const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 4.3), whiteMetal);
     wallLeft.position.set(-1.06, 0.3, 0);
     rampGroup.add(wallLeft);
-    const wallRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 4.5), whiteMetal);
+    const wallRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 4.3), whiteMetal);
     wallRight.position.set(1.06, 0.3, 0);
     rampGroup.add(wallRight);
 
-    rampGroup.rotation.x = 0.42; // Inclinación hacia la cámara
-    rampGroup.position.set(0.3, 2.25, -2.2);
+    rampGroup.rotation.x = 0.42;
+    rampGroup.position.set(0.5, 2.25, -2.2);
     scene.add(rampGroup);
 
-    // Cilindro Neumático (izquierda)
-    const aluMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 });
-    const cylinderBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.95, 0.95), aluMat);
-    cylinderBody.position.set(-2.4, 0.95, 0);
-    scene.add(cylinderBody);
+    // ============================================================
+    // CILINDRO NEUMATICO FESTO (Foto 6)
+    // ============================================================
+    const festoGroup = new THREE.Group();
+    const festoBody = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 1.0), aluMat);
+    festoGroup.add(festoBody);
 
-    // Vástago / Pistón móvil
+    // Etiqueta azul FESTO
+    const festoLabel = new THREE.Mesh(
+      new THREE.BoxGeometry(0.6, 0.25, 0.02),
+      new THREE.MeshStandardMaterial({ color: 0x0ea5e9 })
+    );
+    festoLabel.position.set(0.6, -0.1, 0.51);
+    festoGroup.add(festoLabel);
+
+    // 2 Racores / Estranguladores arriba con anillo azul
+    [-0.9, 0.9].forEach(px => {
+      const fitting = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.35, 12), brassMat);
+      fitting.position.set(px, 0.65, 0);
+      festoGroup.add(fitting);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.1, 12), bluePneumatic);
+      collar.position.set(px, 0.82, 0);
+      festoGroup.add(collar);
+    });
+
+    festoGroup.position.set(-2.3, 0.95, 0);
+    scene.add(festoGroup);
+
+    // Vástago / Pistón móvil del FESTO
     const pistonGroup = new THREE.Group();
     const pistonRod = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.18, 2.2, 16),
-      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 })
+      new THREE.CylinderGeometry(0.16, 0.16, 2.4, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.15 })
     );
     pistonRod.rotation.z = Math.PI / 2;
-    pistonRod.position.x = 0.9;
+    pistonRod.position.x = 1.0;
     pistonGroup.add(pistonRod);
 
-    const pistonHead = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.15, 24), aluMat);
+    const pistonHead = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.16, 24), aluMat);
     pistonHead.rotation.z = Math.PI / 2;
-    pistonHead.position.x = 2.0;
+    pistonHead.position.x = 2.2;
     pistonGroup.add(pistonHead);
 
     pistonGroup.position.set(-2.8, 0.95, 0);
     scene.add(pistonGroup);
 
-    // Sensor Láser VL53L0X + Haz rojo
-    const sensorBox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.3, 0.2, 0.4),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b })
-    );
-    sensorBox.position.set(0.3, 0.95, 1.3);
-    scene.add(sensorBox);
+    // ============================================================
+    // ELECTROVALVULA 5/2 BLANCA AST 4V210-08-NPT (Foto 7)
+    // ============================================================
+    const valveGroup = new THREE.Group();
+    const valveBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.45), whiteMetal);
+    valveGroup.add(valveBody);
+    const valveCoil = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.48), darkMetal);
+    valveCoil.position.set(0.8, 0.05, 0);
+    valveGroup.add(valveCoil);
+    const valveLabel = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.02), bluePneumatic);
+    valveLabel.position.set(0, 0.05, 0.23);
+    valveGroup.add(valveLabel);
+    valveGroup.position.set(-2.3, 0.3, 2.2);
+    scene.add(valveGroup);
 
-    const laserMat = new THREE.MeshBasicMaterial({ color: 0xff1744, transparent: true, opacity: 0.55 });
-    const laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.6, 8), laserMat);
-    laserBeam.rotation.x = Math.PI / 2;
-    laserBeam.position.set(0.3, 0.95, 0.5);
+    // ============================================================
+    // COMPRESORA DE AIRE CAMPBELL HAUSFELD (Foto 8)
+    // ============================================================
+    const compGroup = new THREE.Group();
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 2.0, 24), darkMetal);
+    tank.rotation.z = Math.PI / 2;
+    tank.position.y = 0.65;
+    compGroup.add(tank);
+    const motor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 0.7), darkMetal);
+    motor.position.set(0.2, 1.35, 0);
+    compGroup.add(motor);
+    // Ruedas
+    [-0.45, 0.45].forEach(wz => {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.1, 16), darkMetal);
+      wheel.rotation.x = Math.PI / 2;
+      wheel.position.set(0.6, 0.22, wz);
+      compGroup.add(wheel);
+    });
+    compGroup.position.set(-4.3, 0, 2.2);
+    scene.add(compGroup);
+
+    // Mangueras azules neumáticas (Compresora -> Válvula -> FESTO)
+    const hose1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.3, 8), bluePneumatic);
+    hose1.rotation.z = Math.PI / 2;
+    hose1.position.set(-3.2, 0.35, 2.2);
+    scene.add(hose1);
+
+    const hose2 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 8), bluePneumatic);
+    hose2.rotation.x = Math.PI / 2;
+    hose2.position.set(-2.8, 0.9, 1.1);
+    scene.add(hose2);
+
+    const hose3 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 8), bluePneumatic);
+    hose3.rotation.x = Math.PI / 2;
+    hose3.position.set(-1.8, 0.9, 1.1);
+    scene.add(hose3);
+
+    // ============================================================
+    // SENSOR LASER VL53L0X EN CAJITA VERTICAL FRONTAL (Fotos 9, 10, 11)
+    // ============================================================
+    const standBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 1.45, 0.45),
+      new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.8 })
+    );
+    standBox.position.set(0.5, 0.72, 2.1);
+    scene.add(standBox);
+
+    const vl53Board = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.08), darkMetal);
+    vl53Board.position.set(0.5, 1.45, 1.85);
+    scene.add(vl53Board);
+
+    const laserMat = new THREE.MeshBasicMaterial({ color: 0xff1744, transparent: true, opacity: 0.6 });
+    const laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.8, 8), laserMat);
+    laserBeam.rotation.x = Math.PI / 2 - 0.15;
+    laserBeam.position.set(0.5, 1.25, 0.45);
     scene.add(laserBeam);
 
     // Lata de aluminio (verde Pilsen)
@@ -399,7 +486,7 @@
     // ============================================================
     // 3. LOGICA DE ANIMACION DEL CICLO DE APLASTADO
     // ============================================================
-    let animPhase = "IDLE"; // IDLE -> ROLLING -> DETECTED -> CRUSHING -> RETRACTING
+    let animPhase = "IDLE";
     let animT = 0;
 
     function triggerCanAnimation() {
@@ -408,7 +495,7 @@
       animT = 0;
       can.visible = true;
       can.scale.set(1, 1, 1);
-      can.position.set(0.3, 3.3, -4.0);
+      can.position.set(0.5, 3.3, -4.0);
     }
 
     function animate() {
@@ -434,12 +521,11 @@
         }
       } else if (animPhase === "CRUSHING") {
         animT += 0.06;
-        pistonGroup.position.x = -2.8 + animT * 1.9;
-        // Aplastar la lata cuando el pistón llega
+        pistonGroup.position.x = -2.8 + animT * 2.1;
         if (animT > 0.45) {
           const factor = Math.max(0.28, 1 - (animT - 0.45) * 1.3);
           can.scale.set(1, factor, 1);
-          can.position.x = 0.3 + (1 - factor) * 0.6;
+          can.position.x = 0.5 + (1 - factor) * 0.6;
         }
         if (animT >= 1) {
           animPhase = "RETRACTING";
@@ -447,12 +533,12 @@
         }
       } else if (animPhase === "RETRACTING") {
         animT += 0.04;
-        pistonGroup.position.x = -0.9 - animT * 1.9;
+        pistonGroup.position.x = -0.7 - animT * 2.1;
         if (animT >= 1) {
           animPhase = "IDLE";
           can.visible = false;
           laserMat.color.setHex(0xff1744);
-          laserMat.opacity = 0.55;
+          laserMat.opacity = 0.6;
         }
       }
 
