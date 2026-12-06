@@ -359,7 +359,7 @@
     scene.add(rampGroup);
 
     // ============================================================
-    // CILINDRO NEUMATICO FESTO (Foto 6)
+    // CILINDRO NEUMATICO FESTO (Foto 6) - 1 unidad mas a la izquierda
     // ============================================================
     const festoGroup = new THREE.Group();
     const festoBody = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 1.0), aluMat);
@@ -383,25 +383,25 @@
       festoGroup.add(collar);
     });
 
-    festoGroup.position.set(-2.3, 0.95, 0);
+    festoGroup.position.set(-3.3, 0.95, 0);
     scene.add(festoGroup);
 
     // Vástago / Pistón móvil del FESTO
     const pistonGroup = new THREE.Group();
     const pistonRod = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.16, 0.16, 2.4, 16),
+      new THREE.CylinderGeometry(0.16, 0.16, 2.8, 16),
       new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.15 })
     );
     pistonRod.rotation.z = Math.PI / 2;
-    pistonRod.position.x = 1.0;
+    pistonRod.position.x = 1.2;
     pistonGroup.add(pistonRod);
 
     const pistonHead = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.16, 24), aluMat);
     pistonHead.rotation.z = Math.PI / 2;
-    pistonHead.position.x = 2.2;
+    pistonHead.position.x = 2.6;
     pistonGroup.add(pistonHead);
 
-    pistonGroup.position.set(-2.8, 0.95, 0);
+    pistonGroup.position.set(-3.8, 0.95, 0);
     scene.add(pistonGroup);
 
     // ============================================================
@@ -457,24 +457,70 @@
     scene.add(hose3);
 
     // ============================================================
-    // SENSOR LASER VL53L0X EN CAJITA VERTICAL FRONTAL (Fotos 9, 10, 11)
+    // SENSOR LASER VL53L0X EN CAJITA VERTICAL MAS ALTA (Fotos 9, 10, 11)
     // ============================================================
     const standBox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.45, 1.45, 0.45),
+      new THREE.BoxGeometry(0.45, 2.35, 0.45),
       new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.8 })
     );
-    standBox.position.set(0.5, 0.72, 2.1);
+    standBox.position.set(0.5, 1.175, 2.2);
     scene.add(standBox);
 
     const vl53Board = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.08), darkMetal);
-    vl53Board.position.set(0.5, 1.45, 1.85);
+    vl53Board.position.set(0.5, 2.35, 1.95);
     scene.add(vl53Board);
 
-    const laserMat = new THREE.MeshBasicMaterial({ color: 0xff1744, transparent: true, opacity: 0.6 });
-    const laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.8, 8), laserMat);
-    laserBeam.rotation.x = Math.PI / 2 - 0.15;
-    laserBeam.position.set(0.5, 1.25, 0.45);
+    const laserMat = new THREE.MeshBasicMaterial({ color: 0xff1744, transparent: true, opacity: 0.65 });
+    const laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 3.2, 8), laserMat);
+    laserBeam.rotation.x = Math.PI / 2 + 0.22;
+    laserBeam.position.set(0.5, 2.0, 0.4);
     scene.add(laserBeam);
+
+    // ============================================================
+    // HUECO DE SALIDA Y RECIPIENTE DE LATAS CHANCADAS (Foto 4)
+    // ============================================================
+    const dropHole = new THREE.Mesh(
+      new THREE.BoxGeometry(0.9, 0.34, 1.0),
+      new THREE.MeshBasicMaterial({ color: 0x090d14 })
+    );
+    dropHole.position.set(1.15, -0.15, 0.1);
+    scene.add(dropHole);
+
+    const binGroup = new THREE.Group();
+    const binMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+    const binBottom = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 1.8), binMat);
+    binBottom.position.y = -1.6;
+    binGroup.add(binBottom);
+    const binFront = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.06), binMat);
+    binFront.position.set(0, -1.0, 0.9);
+    binGroup.add(binFront);
+    const binBack = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.06), binMat);
+    binBack.position.set(0, -1.0, -0.9);
+    binGroup.add(binBack);
+    const binLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.2, 1.8), binMat);
+    binLeft.position.set(-0.9, -1.0, 0);
+    binGroup.add(binLeft);
+    const binRight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.2, 1.8), binMat);
+    binRight.position.set(0.9, -1.0, 0);
+    binGroup.add(binRight);
+    binGroup.position.set(1.15, 0, 0.1);
+    scene.add(binGroup);
+
+    const crushedCansGroup = new THREE.Group();
+    scene.add(crushedCansGroup);
+    let demoCount = 0;
+
+    function addCrushedCanToBin() {
+      const idx = crushedCansGroup.children.length;
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.25, 20), canMat);
+      c.rotation.z = Math.PI / 2;
+      c.scale.set(1, 0.28, 1);
+      const col = idx % 2;
+      const layer = Math.floor(idx / 2);
+      c.position.set(0.85 + col * 0.55, -1.42 + layer * 0.26, 0.1 + ((idx % 3) - 1) * 0.15);
+      c.rotation.y = (idx * 0.4) % Math.PI;
+      crushedCansGroup.add(c);
+    }
 
     // Lata de aluminio (verde Pilsen)
     const canMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, metalness: 0.6, roughness: 0.25 });
@@ -521,24 +567,36 @@
         }
       } else if (animPhase === "CRUSHING") {
         animT += 0.06;
-        pistonGroup.position.x = -2.8 + animT * 2.1;
+        pistonGroup.position.x = -3.8 + animT * 3.1;
         if (animT > 0.45) {
           const factor = Math.max(0.28, 1 - (animT - 0.45) * 1.3);
           can.scale.set(1, factor, 1);
-          can.position.x = 0.5 + (1 - factor) * 0.6;
+          can.position.x = 0.5 + (1 - factor) * 0.65;
         }
         if (animT >= 1) {
+          animPhase = "DROPPING";
+          animT = 0;
+        }
+      } else if (animPhase === "DROPPING") {
+        animT += 0.07;
+        can.position.y = 0.95 - animT * 2.35;
+        if (animT >= 1) {
+          can.visible = false;
+          addCrushedCanToBin();
+          demoCount++;
+          if (!client.connected) {
+            document.getElementById("val-conteo").textContent = demoCount;
+          }
           animPhase = "RETRACTING";
           animT = 0;
         }
       } else if (animPhase === "RETRACTING") {
         animT += 0.04;
-        pistonGroup.position.x = -0.7 - animT * 2.1;
+        pistonGroup.position.x = -0.7 - animT * 3.1;
         if (animT >= 1) {
           animPhase = "IDLE";
-          can.visible = false;
           laserMat.color.setHex(0xff1744);
-          laserMat.opacity = 0.6;
+          laserMat.opacity = 0.65;
         }
       }
 
