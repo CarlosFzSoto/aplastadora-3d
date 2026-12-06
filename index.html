@@ -485,45 +485,60 @@
     standBox.position.set(0.5, 1.175, 2.2);
     scene.add(standBox);
 
-    const vl53Board = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.08), darkMetal);
-    vl53Board.position.set(0.5, 2.35, 1.95);
-    scene.add(vl53Board);
+    // Modelo detallado GY-VL53L0XV2 (PCB negro + orejas doradas + lente óptico)
+    const vl53Group = new THREE.Group();
+    const pcbMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 });
+    const vl53Pcb = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.28, 0.04), pcbMat);
+    vl53Group.add(vl53Pcb);
+    [-0.28, 0.28].forEach(ex => {
+      const ear = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 8, 16), brassMat);
+      ear.position.set(ex, 0, 0);
+      vl53Group.add(ear);
+    });
+    const lens = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.09, 0.03),
+      new THREE.MeshStandardMaterial({ color: 0x92400e, metalness: 0.8, roughness: 0.2 })
+    );
+    lens.position.set(0, 0.02, -0.025);
+    vl53Group.add(lens);
+    vl53Group.position.set(0.5, 2.35, 1.95);
+    scene.add(vl53Group);
 
     const laserMat = new THREE.MeshBasicMaterial({ color: 0xff1744, transparent: true, opacity: 0.65 });
-    const laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 3.2, 8), laserMat);
-    laserBeam.rotation.x = Math.PI / 2 + 0.22;
-    laserBeam.position.set(0.5, 2.0, 0.4);
+    const laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 3.1, 8), laserMat);
+    laserBeam.rotation.x = Math.PI / 2 + 0.14;
+    laserBeam.position.set(0.5, 2.15, 0.42);
     scene.add(laserBeam);
 
     // ============================================================
-    // RAMPITA INFERIOR Y RECIPIENTE ACUMULADOR GRANDE
+    // RAMPITA INFERIOR Y RECIPIENTE ACUMULADOR GRANDE (como en tu dibujo)
     // ============================================================
     const chute = new THREE.Mesh(
-      new THREE.BoxGeometry(2.2, 0.08, 1.1),
-      whiteMetal
+      new THREE.BoxGeometry(3.8, 0.08, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 })
     );
-    chute.rotation.z = -0.45;
-    chute.position.set(1.85, -0.85, 0.1);
+    chute.rotation.z = -0.62;
+    chute.position.set(2.55, -1.65, 0.1);
     scene.add(chute);
 
     const binGroup = new THREE.Group();
-    const binMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, side: THREE.DoubleSide });
-    const binBottom = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 2.4), binMat);
-    binBottom.position.y = -2.2;
+    const binMat = new THREE.MeshStandardMaterial({ color: 0xc084fc, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
+    const binBottom = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.08, 2.4), binMat);
+    binBottom.position.y = -3.4;
     binGroup.add(binBottom);
-    const binFront = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 0.06), binMat);
-    binFront.position.set(0, -1.55, 1.2);
+    const binFront = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, 0.06), binMat);
+    binFront.position.set(0, -2.7, 1.2);
     binGroup.add(binFront);
-    const binBack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 0.06), binMat);
-    binBack.position.set(0, -1.55, -1.2);
+    const binBack = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, 0.06), binMat);
+    binBack.position.set(0, -2.7, -1.2);
     binGroup.add(binBack);
-    const binLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.3, 2.4), binMat);
-    binLeft.position.set(-1.3, -1.55, 0);
+    const binLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.4, 2.4), binMat);
+    binLeft.position.set(-1.4, -2.7, 0);
     binGroup.add(binLeft);
-    const binRight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.3, 2.4), binMat);
-    binRight.position.set(1.3, -1.55, 0);
+    const binRight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.4, 2.4), binMat);
+    binRight.position.set(1.4, -2.7, 0);
     binGroup.add(binRight);
-    binGroup.position.set(3.2, 0, 0.1);
+    binGroup.position.set(5.3, 0, 0.1);
     scene.add(binGroup);
 
     const crushedCansGroup = new THREE.Group();
@@ -538,7 +553,7 @@
       const col = idx % 2;
       const row = Math.floor(idx / 2) % 2;
       const layer = Math.floor(idx / 4);
-      c.position.set(2.55 + col * 1.1, -2.02 + layer * 0.26, -0.4 + row * 0.9);
+      c.position.set(4.65 + col * 1.2, -3.22 + layer * 0.26, -0.4 + row * 0.9);
       c.rotation.y = (idx * 0.35) % Math.PI;
       crushedCansGroup.add(c);
     }
@@ -588,7 +603,7 @@
         }
       } else if (animPhase === "CRUSHING") {
         animT += 0.06;
-        pistonGroup.position.x = -3.8 + animT * 3.1;
+        pistonGroup.position.x = -3.8 + animT * 2.3;
         if (animT > 0.45) {
           const factor = Math.max(0.28, 1 - (animT - 0.45) * 1.3);
           can.scale.set(1, factor, 1);
@@ -599,9 +614,9 @@
           animT = 0;
         }
       } else if (animPhase === "DROPPING") {
-        animT += 0.06;
-        can.position.y = 0.95 - animT * 2.8;
-        can.position.x = 1.15 + animT * 1.6;
+        animT += 0.05;
+        can.position.y = 0.95 - animT * 4.1;
+        can.position.x = 1.15 + animT * 3.8;
         if (animT >= 1) {
           can.visible = false;
           addCrushedCanToBin();
@@ -614,7 +629,7 @@
         }
       } else if (animPhase === "RETRACTING") {
         animT += 0.04;
-        pistonGroup.position.x = -0.7 - animT * 3.1;
+        pistonGroup.position.x = -1.5 - animT * 2.3;
         if (animT >= 1) {
           animPhase = "IDLE";
           laserMat.color.setHex(0xff1744);
