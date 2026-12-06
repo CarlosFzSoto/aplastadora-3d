@@ -504,10 +504,16 @@
     vl53Group.position.set(0.5, 2.35, 1.95);
     scene.add(vl53Group);
 
-    const laserMat = new THREE.MeshBasicMaterial({ color: 0xff1744, transparent: true, opacity: 0.65 });
-    const laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 3.1, 8), laserMat);
-    laserBeam.rotation.x = Math.PI / 2 + 0.14;
-    laserBeam.position.set(0.5, 2.15, 0.42);
+    const laserMat = new THREE.MeshBasicMaterial({ color: 0xff1744, transparent: true, opacity: 0.7 });
+    const laserStart = new THREE.Vector3(0.5, 2.35, 1.92);
+    const laserEnd = new THREE.Vector3(0.5, 1.85, -1.2);
+    const laserDir = new THREE.Vector3().subVectors(laserEnd, laserStart);
+    const laserBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.022, laserDir.length(), 8),
+      laserMat
+    );
+    laserBeam.position.copy(laserStart).addScaledVector(laserDir, 0.5);
+    laserBeam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), laserDir.clone().normalize());
     scene.add(laserBeam);
 
     // ============================================================
@@ -523,22 +529,19 @@
 
     const binGroup = new THREE.Group();
     const binMat = new THREE.MeshStandardMaterial({ color: 0xc084fc, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
-    const binBottom = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.08, 2.4), binMat);
+    const binBottom = new THREE.Mesh(new THREE.BoxGeometry(14.0, 0.08, 2.4), binMat);
     binBottom.position.y = -3.4;
     binGroup.add(binBottom);
-    const binFront = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, 0.06), binMat);
+    const binFront = new THREE.Mesh(new THREE.BoxGeometry(14.0, 1.4, 0.06), binMat);
     binFront.position.set(0, -2.7, 1.2);
     binGroup.add(binFront);
-    const binBack = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, 0.06), binMat);
+    const binBack = new THREE.Mesh(new THREE.BoxGeometry(14.0, 1.4, 0.06), binMat);
     binBack.position.set(0, -2.7, -1.2);
     binGroup.add(binBack);
     const binLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.4, 2.4), binMat);
-    binLeft.position.set(-1.4, -2.7, 0);
+    binLeft.position.set(-7.0, -2.7, 0);
     binGroup.add(binLeft);
-    const binRight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.4, 2.4), binMat);
-    binRight.position.set(1.4, -2.7, 0);
-    binGroup.add(binRight);
-    binGroup.position.set(5.3, 0, 0.1);
+    binGroup.position.set(10.9, 0, 0.1);
     scene.add(binGroup);
 
     const crushedCansGroup = new THREE.Group();
@@ -546,15 +549,14 @@
     let demoCount = 0;
 
     function addCrushedCanToBin() {
-      const idx = crushedCansGroup.children.length;
+      // Empujar todas las latas anteriores hacia la derecha (tipo faja transportadora)
+      crushedCansGroup.children.forEach(existing => {
+        existing.position.x += 0.9;
+      });
       const c = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.25, 20), canMat);
       c.rotation.z = Math.PI / 2;
       c.scale.set(1, 0.28, 1);
-      const col = idx % 2;
-      const row = Math.floor(idx / 2) % 2;
-      const layer = Math.floor(idx / 4);
-      c.position.set(4.65 + col * 1.2, -3.22 + layer * 0.26, -0.4 + row * 0.9);
-      c.rotation.y = (idx * 0.35) % Math.PI;
+      c.position.set(4.65, -3.22, 0.1);
       crushedCansGroup.add(c);
     }
 
