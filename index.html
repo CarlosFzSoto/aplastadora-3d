@@ -343,14 +343,24 @@
       scene.add(m);
     });
 
-    // Cámara cilíndrica inferior ABIERTA por arriba/frente (para ver la lata y el pistón)
+    // Cámara cilíndrica inferior ABIERTA por arriba y con HUECO de salida a la derecha
+    const chamberMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, side: THREE.DoubleSide, metalness: 0.25, roughness: 0.4 });
     const chamber = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.95, 0.95, 2.5, 32, 1, true, Math.PI * 0.65, Math.PI * 1.15),
-      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, side: THREE.DoubleSide, metalness: 0.25, roughness: 0.4 })
+      new THREE.CylinderGeometry(0.95, 0.95, 1.6, 32, 1, true, Math.PI * 0.65, Math.PI * 1.15),
+      chamberMat
     );
     chamber.rotation.z = Math.PI / 2;
-    chamber.position.set(0.5, 0.95, 0);
+    chamber.position.set(0.05, 0.95, 0);
     scene.add(chamber);
+
+    // Aro derecho de la cámara (dejando el hueco abierto entre x=0.85 y x=1.55)
+    const chamberRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 0.95, 0.2, 32, 1, true, Math.PI * 0.65, Math.PI * 1.15),
+      chamberMat
+    );
+    chamberRing.rotation.z = Math.PI / 2;
+    chamberRing.position.set(1.65, 0.95, 0);
+    scene.add(chamberRing);
 
     // Tapa derecha de la cámara
     const endCap = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.08, 32), whiteMetal);
@@ -465,15 +475,21 @@
     hose1.position.set(-3.2, 0.35, 2.2);
     scene.add(hose1);
 
-    const hose2 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 8), bluePneumatic);
-    hose2.rotation.x = Math.PI / 2;
-    hose2.position.set(-2.8, 0.9, 1.1);
-    scene.add(hose2);
+    const hose2Curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-2.6, 0.58, 2.2),
+      new THREE.Vector3(-3.4, 1.9, 1.4),
+      new THREE.Vector3(-4.2, 2.2, 0.4),
+      new THREE.Vector3(-4.2, 1.82, 0)
+    ]);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(hose2Curve, 20, 0.04, 8, false), bluePneumatic));
 
-    const hose3 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 8), bluePneumatic);
-    hose3.rotation.x = Math.PI / 2;
-    hose3.position.set(-1.8, 0.9, 1.1);
-    scene.add(hose3);
+    const hose3Curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-2.0, 0.58, 2.2),
+      new THREE.Vector3(-2.2, 1.9, 1.4),
+      new THREE.Vector3(-2.4, 2.2, 0.4),
+      new THREE.Vector3(-2.4, 1.82, 0)
+    ]);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(hose3Curve, 20, 0.04, 8, false), bluePneumatic));
 
     // ============================================================
     // SENSOR LASER VL53L0X EN CAJITA VERTICAL MAS ALTA (Fotos 9, 10, 11)
