@@ -362,6 +362,15 @@
     chamberRing.position.set(1.65, 0.95, 0);
     scene.add(chamberRing);
 
+    // Puente superior/trasero para que sea una sola pieza continua con el hueco abajo
+    const chamberBridge = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 0.95, 0.7, 32, 1, true, Math.PI * 0.65, Math.PI * 0.55),
+      chamberMat
+    );
+    chamberBridge.rotation.z = Math.PI / 2;
+    chamberBridge.position.set(1.2, 0.95, 0);
+    scene.add(chamberBridge);
+
     // Tapa derecha de la cámara
     const endCap = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.08, 32), whiteMetal);
     endCap.rotation.z = Math.PI / 2;
