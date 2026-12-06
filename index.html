@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aplastadora Neumática 3D — Telemetría ESP32 + VL53L0X</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --border: #233047;
+      --accent: #00e5ff;
+      --green: #00e676;
+      --red: #ff3d57;
+      --amber: #ffb300;
+      --text: #e2e8f0;
+      --muted: #8b9bb4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.5px; }
+    .brand span { font-size: 0.78rem; color: var(--muted); }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 61, 87, 0.15);
+      color: var(--red);
+      border: 1px solid rgba(255, 61, 87, 0.4);
+    }
+    .badge.online {
+      background: rgba(0, 230, 118, 0.15);
+      color: var(--green);
+      border-color: rgba(0, 230, 118, 0.4);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      overflow: hidden;
+    }
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at center, #182235 0%, #090d14 100%);
+    }
+    .overlay-hint {
+      position: absolute;
+      bottom: 14px;
+      left: 16px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: rgba(11, 15, 23, 0.75);
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      pointer-events: none;
+    }
+    aside {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    .card {
+      background: rgba(11, 15, 23, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .card-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+    .metric-val { font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+    .metric-sub { font-size: 0.85rem; color: var(--muted); }
+    .status-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #1e293b;
+      color: var(--text);
+    }
+    .status-pill.active { background: rgba(0, 230, 118, 0.2); color: var(--green); }
+    .status-pill.alert { background: rgba(255, 179, 0, 0.2); color: var(--amber); }
+
+    .control-group { display: flex; gap: 8px; margin-top: 8px; }
+    input[type="number"] {
+      flex: 1;
+      background: #0b0f17;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.88; }
+    .btn-primary { background: var(--accent); color: #05101a; }
+    .btn-demo { background: var(--green); color: #051a0e; width: 100%; padding: 10px; font-size: 0.9rem; }
+    .btn-warn { background: rgba(255, 179, 0, 0.2); color: var(--amber); border: 1px solid rgba(255, 179, 0, 0.4); flex: 1; }
+    .btn-danger { background: rgba(255, 61, 87, 0.2); color: var(--red); border: 1px solid rgba(255, 61, 87, 0.4); flex: 1; }
+
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; grid-template-rows: 55% 45%; }
+      aside { border-left: none; border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div>
+        <h1>APLASTADORA NEUMÁTICA 3D — CETPRO LIBERTADORES</h1>
+        <span>ESP32 + Sensor Láser VL53L0X + Relé/SSR + PLC LOGO!</span>
+      </div>
+    </div>
+    <div id="mqtt-badge" class="badge">
+      <div class="dot"></div>
+      <span id="mqtt-text">Conectando MQTT...</span>
+    </div>
+  </header>
+
+  <main>
+    <div id="canvas-container">
+      <div class="overlay-hint">🖱️ Arrastra para rotar · Rueda para zoom · Clic derecho para mover</div>
+    </div>
+
+    <aside>
+      <div class="card">
+        <div class="card-title">Lectura Sensor Láser VL53L0X</div>
+        <div class="metric-row">
+          <span class="metric-val" id="val-dist">--.-- cm</span>
+          <span class="metric-sub">Umbral: <strong id="val-umbral">25.00</strong> cm</span>
+        </div>
+        <div id="val-estado" class="status-pill">ESPERANDO DATOS...</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Actuadores y Producción</div>
+        <div class="metric-row">
+          <span>Relé / Electroválvula:</span>
+          <span id="val-rele" class="status-pill">APAGADO</span>
+        </div>
+        <div class="metric-row" style="margin-top:8px;">
+          <span>Sensor I2C:</span>
+          <span id="val-sensor" class="status-pill">--</span>
+        </div>
+        <div class="metric-row" style="margin-top:8px;">
+          <span>Latas Compactadas:</span>
+          <span class="metric-val" id="val-conteo" style="font-size:1.3rem;">0</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Simulación 3D</div>
+        <button class="btn-demo" onclick="triggerCanAnimation()">▶ Simular Lata (Demo 3D)</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Calibración Remota (ESP32)</div>
+        <div class="control-group">
+          <input type="number" id="input-umbral" step="0.5" min="2" max="120" value="25.0" />
+          <button class="btn-primary" onclick="enviarUmbral()">Aplicar</button>
+        </div>
+        <div class="control-group" style="margin-top:10px;">
+          <button class="btn-warn" onclick="enviarComando('reset')">Reset Sensor</button>
+          <button class="btn-danger" onclick="enviarComando('reset_conteo')">Cero Conteo</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // ============================================================
+    // 1. CONEXION MQTT OVER WEBSOCKETS (HIVEMQ PUBLIC BROKER)
+    // ============================================================
+    const TOPIC_TEL = "cetpro/aplastadora/telemetry";
+    const TOPIC_CMD = "cetpro/aplastadora/cmd";
+    const client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt", {
+      clientId: "Web3D_Aplastadora_" + Math.random().toString(16).slice(2, 8)
+    });
+
+    const badge = document.getElementById("mqtt-badge");
+    const badgeText = document.getElementById("mqtt-text");
+
+    client.on("connect", () => {
+      badge.classList.add("online");
+      badgeText.textContent = "MQTT Conectado";
+      client.subscribe(TOPIC_TEL);
+    });
+
+    client.on("offline", () => {
+      badge.classList.remove("online");
+      badgeText.textContent = "MQTT Desconectado";
+    });
+
+    let lastLataState = false;
+
+    client.on("message", (topic, message) => {
+      if (topic !== TOPIC_TEL) return;
+      try {
+        const data = JSON.parse(message.toString());
+        document.getElementById("val-dist").textContent =
+          data.dist >= 199 ? "> 200 cm" : data.dist.toFixed(2) + " cm";
+        document.getElementById("val-umbral").textContent = data.umbral.toFixed(2);
+        document.getElementById("val-conteo").textContent = data.conteo;
+
+        const elEstado = document.getElementById("val-estado");
+        elEstado.textContent = data.estado;
+        elEstado.className = "status-pill " + (data.lata ? "alert" : "active");
+
+        const elRele = document.getElementById("val-rele");
+        elRele.textContent = data.rele ? "ACTIVADO (PULSO)" : "APAGADO";
+        elRele.className = "status-pill " + (data.rele ? "alert" : "");
+
+        const elSensor = document.getElementById("val-sensor");
+        elSensor.textContent = data.sensorOk ? "VL53L0X OK" : "RESET XSHUT";
+        elSensor.className = "status-pill " + (data.sensorOk ? "active" : "alert");
+
+        // Disparar animación 3D cuando el ESP32 detecta una lata nueva
+        if (data.lata && !lastLataState) {
+          triggerCanAnimation();
+        }
+        lastLataState = data.lata;
+      } catch (e) {
+        console.error("Error JSON MQTT:", e);
+      }
+    });
+
+    function enviarUmbral() {
+      const val = document.getElementById("input-umbral").value;
+      if (client.connected) client.publish(TOPIC_CMD, val.toString());
+    }
+
+    function enviarComando(cmd) {
+      if (client.connected) client.publish(TOPIC_CMD, cmd);
+    }
+
+    // ============================================================
+    // 2. ESCENA 3D CON THREE.JS (RAMPA + CAMARA + CILINDRO + LATA)
+    // ============================================================
+    const container = document.getElementById("canvas-container");
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+    camera.position.set(6.5, 5.2, 7.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 1.2, 0);
+
+    // Luces
+    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight.position.set(6, 10, 5);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    // Mesa de trabajo (melamina blanca)
+    const table = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 0.3, 6),
+      new THREE.MeshStandardMaterial({ color: 0xd8dee9, roughness: 0.6 })
+    );
+    table.position.y = -0.15;
+    table.receiveShadow = true;
+    scene.add(table);
+
+    // Cámara cilíndrica inferior (donde cae la lata)
+    const whiteMetal = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.3, roughness: 0.4 });
+    const chamber = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 0.95, 2.4, 32, 1, true, 0, Math.PI * 1.45),
+      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, side: THREE.DoubleSide, metalness: 0.3, roughness: 0.4 })
+    );
+    chamber.rotation.z = Math.PI / 2;
+    chamber.rotation.x = Math.PI * 0.25;
+    chamber.position.set(0.3, 0.95, 0);
+    scene.add(chamber);
+
+    // Tapa derecha de la cámara
+    const endCap = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.08, 32), whiteMetal);
+    endCap.rotation.z = Math.PI / 2;
+    endCap.position.set(1.5, 0.95, 0);
+    scene.add(endCap);
+
+    // Rampa inclinada con ranuras
+    const rampGroup = new THREE.Group();
+    const rampBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 4.5), whiteMetal);
+    rampGroup.add(rampBase);
+    const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 4.5), whiteMetal);
+    wallLeft.position.set(-1.06, 0.3, 0);
+    rampGroup.add(wallLeft);
+    const wallRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 4.5), whiteMetal);
+    wallRight.position.set(1.06, 0.3, 0);
+    rampGroup.add(wallRight);
+
+    rampGroup.rotation.x = 0.42; // Inclinación hacia la cámara
+    rampGroup.position.set(0.3, 2.25, -2.2);
+    scene.add(rampGroup);
+
+    // Cilindro Neumático (izquierda)
+    const aluMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 });
+    const cylinderBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.95, 0.95), aluMat);
+    cylinderBody.position.set(-2.4, 0.95, 0);
+    scene.add(cylinderBody);
+
+    // Vástago / Pistón móvil
+    const pistonGroup = new THREE.Group();
+    const pistonRod = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.18, 2.2, 16),
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 })
+    );
+    pistonRod.rotation.z = Math.PI / 2;
+    pistonRod.position.x = 0.9;
+    pistonGroup.add(pistonRod);
+
+    const pistonHead = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.15, 24), aluMat);
+    pistonHead.rotation.z = Math.PI / 2;
+    pistonHead.position.x = 2.0;
+    pistonGroup.add(pistonHead);
+
+    pistonGroup.position.set(-2.8, 0.95, 0);
+    scene.add(pistonGroup);
+
+    // Sensor Láser VL53L0X + Haz rojo
+    const sensorBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.3, 0.2, 0.4),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b })
+    );
+    sensorBox.position.set(0.3, 0.95, 1.3);
+    scene.add(sensorBox);
+
+    const laserMat = new THREE.MeshBasicMaterial({ color: 0xff1744, transparent: true, opacity: 0.55 });
+    const laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.6, 8), laserMat);
+    laserBeam.rotation.x = Math.PI / 2;
+    laserBeam.position.set(0.3, 0.95, 0.5);
+    scene.add(laserBeam);
+
+    // Lata de aluminio (verde Pilsen)
+    const canMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, metalness: 0.6, roughness: 0.25 });
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.25, 24), canMat);
+    can.rotation.z = Math.PI / 2;
+    can.visible = false;
+    scene.add(can);
+
+    // ============================================================
+    // 3. LOGICA DE ANIMACION DEL CICLO DE APLASTADO
+    // ============================================================
+    let animPhase = "IDLE"; // IDLE -> ROLLING -> DETECTED -> CRUSHING -> RETRACTING
+    let animT = 0;
+
+    function triggerCanAnimation() {
+      if (animPhase !== "IDLE") return;
+      animPhase = "ROLLING";
+      animT = 0;
+      can.visible = true;
+      can.scale.set(1, 1, 1);
+      can.position.set(0.3, 3.3, -4.0);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+
+      if (animPhase === "ROLLING") {
+        animT += 0.025;
+        can.position.y = 3.3 - animT * 2.35;
+        can.position.z = -4.0 + animT * 4.0;
+        can.rotation.x += 0.12;
+        if (animT >= 1) {
+          animPhase = "DETECTED";
+          animT = 0;
+          laserMat.color.setHex(0x00e676);
+          laserMat.opacity = 0.95;
+        }
+      } else if (animPhase === "DETECTED") {
+        animT += 0.05;
+        if (animT >= 1) {
+          animPhase = "CRUSHING";
+          animT = 0;
+        }
+      } else if (animPhase === "CRUSHING") {
+        animT += 0.06;
+        pistonGroup.position.x = -2.8 + animT * 1.9;
+        // Aplastar la lata cuando el pistón llega
+        if (animT > 0.45) {
+          const factor = Math.max(0.28, 1 - (animT - 0.45) * 1.3);
+          can.scale.set(1, factor, 1);
+          can.position.x = 0.3 + (1 - factor) * 0.6;
+        }
+        if (animT >= 1) {
+          animPhase = "RETRACTING";
+          animT = 0;
+        }
+      } else if (animPhase === "RETRACTING") {
+        animT += 0.04;
+        pistonGroup.position.x = -0.9 - animT * 1.9;
+        if (animT >= 1) {
+          animPhase = "IDLE";
+          can.visible = false;
+          laserMat.color.setHex(0xff1744);
+          laserMat.opacity = 0.55;
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+  </script>
+</body>
+</html>
