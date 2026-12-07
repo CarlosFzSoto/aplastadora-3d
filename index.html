@@ -221,11 +221,11 @@
 
   <script>
     // ============================================================
-    // 1. CONEXION MQTT OVER WEBSOCKETS (HIVEMQ PUBLIC BROKER)
+    // 1. CONEXION MQTT OVER WEBSOCKETS (EMQX PUBLIC BROKER)
     // ============================================================
     const TOPIC_TEL = "cetpro/aplastadora/telemetry";
     const TOPIC_CMD = "cetpro/aplastadora/cmd";
-    const client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt", {
+    const client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
       clientId: "Web3D_Aplastadora_" + Math.random().toString(16).slice(2, 8)
     });
 
