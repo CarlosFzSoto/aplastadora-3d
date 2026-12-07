@@ -357,7 +357,7 @@
     // Cámara cilíndrica inferior ABIERTA por arriba y con HUECO de salida a la derecha
     const chamberMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, side: THREE.DoubleSide, metalness: 0.25, roughness: 0.4 });
     const chamber = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.95, 0.95, 1.6, 32, 1, true, Math.PI * 0.65, Math.PI * 1.15),
+      new THREE.CylinderGeometry(0.95, 0.95, 1.6, 32, 1, true, Math.PI * 0.88, Math.PI * 0.92),
       chamberMat
     );
     chamber.rotation.z = Math.PI / 2;
@@ -366,7 +366,7 @@
 
     // Aro derecho de la cámara (dejando el hueco abierto entre x=0.85 y x=1.55)
     const chamberRing = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.95, 0.95, 0.2, 32, 1, true, Math.PI * 0.65, Math.PI * 1.15),
+      new THREE.CylinderGeometry(0.95, 0.95, 0.2, 32, 1, true, Math.PI * 0.88, Math.PI * 0.92),
       chamberMat
     );
     chamberRing.rotation.z = Math.PI / 2;
@@ -375,7 +375,7 @@
 
     // Puente superior/trasero para que sea una sola pieza continua con el hueco abajo
     const chamberBridge = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.95, 0.95, 0.7, 32, 1, true, Math.PI * 0.65, Math.PI * 0.55),
+      new THREE.CylinderGeometry(0.95, 0.95, 0.7, 32, 1, true, Math.PI * 0.88, Math.PI * 0.38),
       chamberMat
     );
     chamberBridge.rotation.z = Math.PI / 2;
