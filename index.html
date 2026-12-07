@@ -243,7 +243,8 @@
       badgeText.textContent = "MQTT Desconectado";
     });
 
-    let lastLataState = false;
+    let lastConteo = -1;
+    let canQueue = 0;
     let esp32Online = false;
 
     client.on("message", (topic, message) => {
@@ -268,10 +269,20 @@
         elSensor.textContent = data.sensorOk ? "VL53L0X OK" : "RESET XSHUT";
         elSensor.className = "status-pill " + (data.sensorOk ? "active" : "alert");
 
-        if (data.lata && !lastLataState) {
-          triggerCanAnimation();
+        // Encolar exactamente tantas animaciones 3D como latas nuevas contó el ESP32
+        if (lastConteo === -1) {
+          lastConteo = data.conteo;
+        } else if (data.conteo > lastConteo) {
+          const diff = data.conteo - lastConteo;
+          for (let i = 0; i < diff; i++) enqueueCanAnimation();
+          lastConteo = data.conteo;
+        } else if (data.conteo < lastConteo) {
+          lastConteo = data.conteo;
+          canQueue = 0;
+          while (crushedCansGroup.children.length > 0) {
+            crushedCansGroup.remove(crushedCansGroup.children[0]);
+          }
         }
-        lastLataState = data.lata;
       } catch (e) {
         console.error("Error JSON MQTT:", e);
       }
@@ -598,8 +609,19 @@
     let animPhase = "IDLE";
     let animT = 0;
 
+    function enqueueCanAnimation() {
+      if (animPhase === "IDLE") {
+        startCanAnimation();
+      } else {
+        canQueue++;
+      }
+    }
+
     function triggerCanAnimation() {
-      if (animPhase !== "IDLE") return;
+      enqueueCanAnimation();
+    }
+
+    function startCanAnimation() {
       animPhase = "ROLLING";
       animT = 0;
       can.visible = true;
@@ -661,6 +683,10 @@
           animPhase = "IDLE";
           laserMat.color.setHex(0xff1744);
           laserMat.opacity = 0.65;
+          if (canQueue > 0) {
+            canQueue--;
+            startCanAnimation();
+          }
         }
       }
 
