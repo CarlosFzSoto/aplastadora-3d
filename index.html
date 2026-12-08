@@ -246,6 +246,8 @@
     let lastConteo = -1;
     let canQueue = 0;
     let esp32Online = false;
+    let resetConteoPendienteHasta = 0;
+    let resetRetryTimer = null;
 
     client.on("message", (topic, message) => {
       if (topic !== TOPIC_TEL) return;
@@ -255,7 +257,6 @@
         document.getElementById("val-dist").textContent =
           data.dist >= 199 ? "> 200 cm" : data.dist.toFixed(2) + " cm";
         document.getElementById("val-umbral").textContent = data.umbral.toFixed(2);
-        document.getElementById("val-conteo").textContent = data.conteo;
 
         const elEstado = document.getElementById("val-estado");
         elEstado.textContent = data.estado;
@@ -268,6 +269,19 @@
         const elSensor = document.getElementById("val-sensor");
         elSensor.textContent = data.sensorOk ? "VL53L0X OK" : "RESET XSHUT";
         elSensor.className = "status-pill " + (data.sensorOk ? "active" : "alert");
+
+        // Si acabamos de pulsar "Cero Conteo", ignorar paquetes viejos (>0) hasta que el ESP32 confirme 0
+        if (Date.now() < resetConteoPendienteHasta) {
+          if (data.conteo === 0) {
+            resetConteoPendienteHasta = 0;
+            if (resetRetryTimer) { clearTimeout(resetRetryTimer); resetRetryTimer = null; }
+            lastConteo = 0;
+            document.getElementById("val-conteo").textContent = "0";
+          }
+          return;
+        }
+
+        document.getElementById("val-conteo").textContent = data.conteo;
 
         // Encolar exactamente tantas animaciones 3D como latas nuevas contó el ESP32
         if (lastConteo === -1) {
@@ -290,18 +304,31 @@
 
     function enviarUmbral() {
       const val = document.getElementById("input-umbral").value;
-      if (client.connected) client.publish(TOPIC_CMD, val.toString());
+      if (client.connected) client.publish(TOPIC_CMD, val.toString(), { qos: 1 });
     }
 
     function enviarComando(cmd) {
       if (cmd === "reset_conteo") {
         demoCount = 0;
+        lastConteo = 0;
+        canQueue = 0;
+        resetConteoPendienteHasta = Date.now() + 4000;
+        document.getElementById("val-conteo").textContent = "0";
         while (crushedCansGroup.children.length > 0) {
           crushedCansGroup.remove(crushedCansGroup.children[0]);
         }
-        if (!esp32Online) document.getElementById("val-conteo").textContent = "0";
+        if (client.connected) {
+          client.publish(TOPIC_CMD, cmd, { qos: 1 });
+          if (resetRetryTimer) clearTimeout(resetRetryTimer);
+          resetRetryTimer = setTimeout(() => {
+            if (Date.now() < resetConteoPendienteHasta && client.connected) {
+              client.publish(TOPIC_CMD, cmd, { qos: 1 });
+            }
+          }, 1200);
+        }
+        return;
       }
-      if (client.connected) client.publish(TOPIC_CMD, cmd);
+      if (client.connected) client.publish(TOPIC_CMD, cmd, { qos: 1 });
     }
 
     // ============================================================
